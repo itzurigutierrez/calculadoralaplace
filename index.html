@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Transformada de Laplace</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rose-deep:   #8B1A4A;
+    --rose-mid:    #C2185B;
+    --rose-soft:   #E91E8C22;
+    --rose-pale:   #FCE4EC;
+    --rose-blush:  #F8BBD0;
+    --rose-mist:   #FFF0F5;
+    --ink:         #2D0A1E;
+    --ink-light:   #6D3050;
+    --gold:        #C9956A;
+    --white:       #FFFFFF;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--rose-mist);
+    background-image:
+      radial-gradient(ellipse at 20% 10%, #f8c8dc44 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, #e8a0c044 0%, transparent 50%);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    color: var(--ink);
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    padding: 48px 20px 24px;
+    position: relative;
+  }
+  header::after {
+    content: '';
+    display: block;
+    width: 80px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--rose-mid), transparent);
+    margin: 16px auto 0;
+  }
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    color: var(--rose-deep);
+    letter-spacing: 0.02em;
+  }
+  header p {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    color: var(--ink-light);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── Layout ── */
+  .main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media(max-width: 700px){ .main { grid-template-columns: 1fr; } }
+
+  /* ── Card ── */
+  .card {
+    background: var(--white);
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow: 0 4px 24px #c2185b14, 0 1px 4px #c2185b0a;
+    border: 1px solid #f3c6d888;
+  }
+  .card.full { grid-column: 1 / -1; }
+
+  .card-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    color: var(--rose-deep);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .dot {
+    width: 8px; height: 8px;
+    background: var(--rose-mid);
+    border-radius: 50%;
+  }
+
+  /* ── Input group ── */
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-light);
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px solid var(--rose-blush);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    color: var(--ink);
+    background: var(--rose-mist);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input[type="text"]:focus {
+    border-color: var(--rose-mid);
+    box-shadow: 0 0 0 3px #c2185b18;
+  }
+
+  /* ── Buttons ── */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--rose-mid), var(--rose-deep));
+    color: white;
+    box-shadow: 0 4px 14px #c2185b30;
+  }
+  .btn-primary:hover { box-shadow: 0 6px 20px #c2185b44; }
+  .btn-secondary {
+    background: var(--rose-pale);
+    color: var(--rose-deep);
+    border: 1.5px solid var(--rose-blush);
+  }
+  .btn-secondary:hover { background: var(--rose-blush); }
+
+  /* ── Result box ── */
+  #resultado {
+    margin-top: 18px;
+    min-height: 56px;
+    background: var(--rose-mist);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 1.05rem;
+    color: var(--rose-deep);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    border-left: 3px solid var(--rose-mid);
+    display: none;
+  }
+  #resultado.visible { display: block; }
+  #resultado.error {
+    color: #8B1A1A;
+    border-left-color: #E53935;
+    background: #fff5f5;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+  }
+
+  /* ── Reference table ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  thead th {
+    background: var(--rose-pale);
+    color: var(--rose-deep);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+  }
+  tbody tr {
+    border-bottom: 1px solid #f3c6d844;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  tbody tr:hover { background: var(--rose-mist); }
+  tbody td {
+    padding: 9px 14px;
+    color: var(--ink-light);
+    font-family: 'DM Sans', monospace;
+  }
+  tbody td:first-child { color: var(--ink); font-weight: 500; }
+  .tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    background: var(--rose-pale);
+    color: var(--rose-deep);
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-left: 4px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+  }
+
+  /* ── Canvas ── */
+  #grafica-wrap {
+    position: relative;
+  }
+  canvas {
+    width: 100%;
+    height: 280px;
+    border-radius: 10px;
+    background: var(--rose-mist);
+    display: block;
+  }
+  #canvas-msg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    color: var(--ink-light);
+    pointer-events: none;
+  }
+
+  /* ── Formula display ── */
+  .formula-strip {
+    background: linear-gradient(135deg, var(--rose-pale), #fff);
+    border: 1px solid var(--rose-blush);
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    color: var(--rose-deep);
+    text-align: center;
+  }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab {
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    border: 1.5px solid var(--rose-blush);
+    background: transparent;
+    color: var(--ink-light);
+    transition: all 0.15s;
+  }
+  .tab.active {
+    background: var(--rose-pale);
+    color: var(--rose-deep);
+    border-color: var(--rose-blush);
+    font-weight: 500;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Transformada de Laplace</h1>
+  <p>Calculadora &amp; Referencia · Análisis de Señales</p>
+</header>
+
+<div class="main">
+
+  <!-- ── Calculadora ── -->
+  <div class="card">
+    <div class="card-title"><span class="dot"></span> Calculadora</div>
+
+    <div class="input-group">
+      <label>Función f(t)</label>
+      <input type="text" id="funcion" value="t^2" placeholder="ej: t^2, sin(t), exp(2*t)">
+    </div>
+
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-primary" onclick="calcLaplace()">𝓛 { f(t) }</button>
+      <button class="btn btn-secondary" onclick="calcInversa()">𝓛⁻¹ { F(s) }</button>
+    </div>
+
+    <div id="resultado"></div>
+  </div>
+
+  <!-- ── Gráfica ── -->
+  <div class="card">
+    <div class="card-title"><span class="dot"></span> Gráfica de f(t)</div>
+    <div id="grafica-wrap">
+      <canvas id="canvas" width="800" height="280"></canvas>
+      <div id="canvas-msg">Ingresa una función y presiona 𝓛 para graficar</div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+      <button class="btn btn-secondary" style="flex:none;padding:7px 14px;font-size:0.82rem;" onclick="cambiarRango(-1)">− Rango</button>
+      <button class="btn btn-secondary" style="flex:none;padding:7px 14px;font-size:0.82rem;" onclick="cambiarRango(1)">+ Rango</button>
+      <span id="rango-label" style="font-size:0.8rem;color:var(--ink-light);align-self:center;margin-left:4px;">t ∈ [0, 5]</span>
+    </div>
+  </div>
+
+  <!-- ── Referencia ── -->
+  <div class="card full">
+    <div class="card-title"><span class="dot"></span> Tabla de Transformadas</div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('basicas',this)">Básicas</button>
+      <button class="tab" onclick="switchTab('trigonometricas',this)">Trigonométricas</button>
+      <button class="tab" onclick="switchTab('exponenciales',this)">Exponenciales</button>
+      <button class="tab" onclick="switchTab('propiedades',this)">Propiedades</button>
+    </div>
+
+    <div id="tab-basicas" class="tab-panel active">
+      <table>
+        <thead><tr><th>f(t)</th><th>F(s) = 𝓛{f(t)}</th><th>Usar</th></tr></thead>
+        <tbody>
+          <tr><td>δ(t) — impulso</td><td>1</td><td><span class="tag" onclick="usar('1','1')">usar</span></td></tr>
+          <tr><td>u(t) — escalón</td><td>1/s</td><td><span class="tag" onclick="usar('1','1/s')">usar</span></td></tr>
+          <tr><td>t</td><td>1/s²</td><td><span class="tag" onclick="usar('t','1/s^2')">usar</span></td></tr>
+          <tr><td>tⁿ</td><td>n! / s^(n+1)</td><td><span class="tag" onclick="usar('t^3','6/s^4')">usar</span></td></tr>
+          <tr><td>√t</td><td>√π / (2s^(3/2))</td><td><span class="tag" onclick="usar('sqrt(t)','')">usar</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="tab-trigonometricas" class="tab-panel">
+      <table>
+        <thead><tr><th>f(t)</th><th>F(s)</th><th>Usar</th></tr></thead>
+        <tbody>
+          <tr><td>sin(ωt)</td><td>ω / (s² + ω²)</td><td><span class="tag" onclick="usar('sin(t)','1/(s^2+1)')">usar</span></td></tr>
+          <tr><td>cos(ωt)</td><td>s / (s² + ω²)</td><td><span class="tag" onclick="usar('cos(t)','s/(s^2+1)')">usar</span></td></tr>
+          <tr><td>sinh(ωt)</td><td>ω / (s² − ω²)</td><td><span class="tag" onclick="usar('sinh(t)','1/(s^2-1)')">usar</span></td></tr>
+          <tr><td>cosh(ωt)</td><td>s / (s² − ω²)</td><td><span class="tag" onclick="usar('cosh(t)','s/(s^2-1)')">usar</span></td></tr>
+          <tr><td>t·sin(ωt)</td><td>2ωs / (s²+ω²)²</td><td><span class="tag" onclick="usar('t*sin(t)','2*s/(s^2+1)^2')">usar</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="tab-exponenciales" class="tab-panel">
+      <table>
+        <thead><tr><th>f(t)</th><th>F(s)</th><th>Usar</th></tr></thead>
+        <tbody>
+          <tr><td>e^(at)</td><td>1 / (s − a)</td><td><span class="tag" onclick="usar('exp(2*t)','1/(s-2)')">usar</span></td></tr>
+          <tr><td>t·e^(at)</td><td>1 / (s−a)²</td><td><span class="tag" onclick="usar('t*exp(t)','1/(s-1)^2')">usar</span></td></tr>
+          <tr><td>e^(at)·sin(ωt)</td><td>ω / ((s−a)²+ω²)</td><td><span class="tag" onclick="usar('exp(t)*sin(t)','1/((s-1)^2+1)')">usar</span></td></tr>
+          <tr><td>e^(at)·cos(ωt)</td><td>(s−a) / ((s−a)²+ω²)</td><td><span class="tag" onclick="usar('exp(t)*cos(t)','(s-1)/((s-1)^2+1)')">usar</span></td></tr>
+          <tr><td>tⁿ·e^(at)</td><td>n! / (s−a)^(n+1)</td><td><span class="tag" onclick="usar('t^2*exp(t)','2/(s-1)^3')">usar</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="tab-propiedades" class="tab-panel">
+      <table>
+        <thead><tr><th>Propiedad</th><th>Expresión</th></tr></thead>
+        <tbody>
+          <tr><td>Linealidad</td><td>𝓛{af+bg} = a·F(s) + b·G(s)</td></tr>
+          <tr><td>Escalado en t</td><td>𝓛{f(at)} = (1/a)·F(s/a)</td></tr>
+          <tr><td>Traslación en s</td><td>𝓛{e^(at)·f(t)} = F(s−a)</td></tr>
+          <tr><td>Derivada</td><td>𝓛{f′(t)} = s·F(s) − f(0)</td></tr>
+          <tr><td>Integral</td><td>𝓛{∫f dt} = F(s)/s</td></tr>
+          <tr><td>Convolución</td><td>𝓛{f*g} = F(s)·G(s)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ── Tabla de transformadas conocidas ──
+const TABLA = [
+  { pat: /^1$/, ft: '1 (escalón)', Fs: '1/s', graf: t => 1 },
+  { pat: /^t$/, ft: 't', Fs: '1/s²', graf: t => t },
+  { pat: /^t\^(\d+)$/, ft: 'tⁿ', Fs: 'n!/s^(n+1)',
+    graf: (t,m) => Math.pow(t, parseInt(m[1])),
+    Fsfn: m => `${factorial(parseInt(m[1]))}/s^${parseInt(m[1])+1}` },
+  { pat: /^sin\((\d*\.?\d*)\*?t\)$/, ft: 'sin(ωt)', Fs: 'ω/(s²+ω²)',
+    graf: (t,m) => Math.sin((parseFloat(m[1])||1)*t),
+    Fsfn: m => { const w=parseFloat(m[1])||1; return `${w}/(s²+${w*w})`; } },
+  { pat: /^cos\((\d*\.?\d*)\*?t\)$/, ft: 'cos(ωt)', Fs: 's/(s²+ω²)',
+    graf: (t,m) => Math.cos((parseFloat(m[1])||1)*t),
+    Fsfn: m => { const w=parseFloat(m[1])||1; return `s/(s²+${w*w})`; } },
+  { pat: /^exp\((\-?\d*\.?\d*)\*?t\)$/, ft: 'e^(at)', Fs: '1/(s−a)',
+    graf: (t,m) => Math.exp((parseFloat(m[1])||1)*t),
+    Fsfn: m => { const a=parseFloat(m[1])||1; return `1/(s−${a})`; } },
+  { pat: /^t\*exp\((\-?\d*\.?\d*)\*?t\)$/, ft: 't·e^(at)', Fs: '1/(s−a)²',
+    graf: (t,m) => t*Math.exp((parseFloat(m[1])||1)*t),
+    Fsfn: m => { const a=parseFloat(m[1])||1; return `1/(s−${a})²`; } },
+  { pat: /^t\^(\d+)\*exp\((\-?\d*\.?\d*)\*?t\)$/, ft: 'tⁿ·e^(at)', Fs: 'n!/(s−a)^(n+1)',
+    graf: (t,m) => Math.pow(t,parseInt(m[1]))*Math.exp((parseFloat(m[2])||1)*t),
+    Fsfn: m => { const n=parseInt(m[1]),a=parseFloat(m[2])||1; return `${factorial(n)}/(s−${a})^${n+1}`; } },
+  { pat: /^exp\((\-?\d*\.?\d*)\*?t\)\*sin\((\d*\.?\d*)\*?t\)$/, ft: 'e^(at)·sin(ωt)',
+    Fs: 'ω/((s−a)²+ω²)',
+    graf: (t,m) => Math.exp((parseFloat(m[1])||1)*t)*Math.sin((parseFloat(m[2])||1)*t),
+    Fsfn: m => { const a=parseFloat(m[1])||1,w=parseFloat(m[2])||1; return `${w}/((s−${a})²+${w*w})`; } },
+  { pat: /^exp\((\-?\d*\.?\d*)\*?t\)\*cos\((\d*\.?\d*)\*?t\)$/, ft: 'e^(at)·cos(ωt)',
+    Fs: '(s−a)/((s−a)²+ω²)',
+    graf: (t,m) => Math.exp((parseFloat(m[1])||1)*t)*Math.cos((parseFloat(m[2])||1)*t),
+    Fsfn: m => { const a=parseFloat(m[1])||1,w=parseFloat(m[2])||1; return `(s−${a})/((s−${a})²+${w*w})`; } },
+  { pat: /^sinh\((\d*\.?\d*)\*?t\)$/, ft: 'sinh(ωt)', Fs: 'ω/(s²−ω²)',
+    graf: (t,m) => Math.sinh((parseFloat(m[1])||1)*t),
+    Fsfn: m => { const w=parseFloat(m[1])||1; return `${w}/(s²−${w*w})`; } },
+  { pat: /^cosh\((\d*\.?\d*)\*?t\)$/, ft: 'cosh(ωt)', Fs: 's/(s²−ω²)',
+    graf: (t,m) => Math.cosh((parseFloat(m[1])||1)*t),
+    Fsfn: m => { const w=parseFloat(m[1])||1; return `s/(s²−${w*w})`; } },
+  { pat: /^t\*sin\((\d*\.?\d*)\*?t\)$/, ft: 't·sin(ωt)', Fs: '2ωs/(s²+ω²)²',
+    graf: (t,m) => t*Math.sin((parseFloat(m[1])||1)*t),
+    Fsfn: m => { const w=parseFloat(m[1])||1; return `${2*w}s/(s²+${w*w})²`; } },
+  { pat: /^sqrt\(t\)$/, ft: '√t', Fs: '√π / (2s^(3/2))',
+    graf: t => Math.sqrt(t) },
+];
+
+const TABLA_INVERSA = [
+  { pat: /^1\/s$/, fs: '1/s', ft: 'u(t) = 1', graf: t => 1 },
+  { pat: /^1\/s\^2$/, fs: '1/s²', ft: 't', graf: t => t },
+  { pat: /^(\d+)\/s\^(\d+)$/, fs: 'n!/s^(n+1)', ft: 'tⁿ',
+    graf: (t,m) => Math.pow(t, parseInt(m[2])-1)/factorial(parseInt(m[2])-1),
+    ftfn: m => `t^${parseInt(m[2])-1} / ${factorial(parseInt(m[2])-1)}!` },
+  { pat: /^1\/\(s[\-\+](\-?\d*\.?\d*)\)$/, fs: '1/(s−a)', ft: 'e^(at)',
+    graf: (t,m) => Math.exp(parseFloat(m[1])*t),
+    ftfn: m => `e^(${m[1]}t)` },
+  { pat: /^1\/\(s[\-\+](\-?\d*\.?\d*)\)\^2$/, fs: '1/(s−a)²', ft: 't·e^(at)',
+    graf: (t,m) => t*Math.exp(parseFloat(m[1])*t) },
+  { pat: /^(\d*\.?\d*)\/\(s\^2\+(\d*\.?\d*)\)$/, fs: 'ω/(s²+ω²)', ft: 'sin(ωt)',
+    graf: (t,m) => Math.sin((parseFloat(m[1])||1)*t),
+    ftfn: m => `sin(${m[1]}t)` },
+  { pat: /^s\/\(s\^2\+(\d*\.?\d*)\)$/, fs: 's/(s²+ω²)', ft: 'cos(ωt)',
+    graf: (t,m) => Math.cos(Math.sqrt(parseFloat(m[1]))*t) },
+];
+
+function factorial(n){ return n<=1?1:n*factorial(n-1); }
+
+let tMax = 5;
+let lastGraf = null;
+
+function normalizar(s){ return s.trim().replace(/\s+/g,''); }
+
+function calcLaplace() {
+  const raw = normalizar(document.getElementById('funcion').value);
+  const res = document.getElementById('resultado');
+
+  for(const entry of TABLA){
+    const m = raw.match(entry.pat);
+    if(m){
+      const Fs = entry.Fsfn ? entry.Fsfn(m) : entry.Fs;
+      res.className = 'visible';
+      res.innerHTML = `<span style="font-size:0.75rem;font-family:'DM Sans';color:var(--ink-light);letter-spacing:0.08em;text-transform:uppercase;">Resultado</span><br>𝓛{ ${raw} } = <b>${Fs}</b>`;
+      lastGraf = (t) => {
+        try { return entry.graf(t, m); } catch(e){ return 0; }
+      };
+      graficar(raw);
+      return;
+    }
+  }
+
+  // Intentar con math.js para funciones generales
+  try {
+    const expr = math.parse(raw);
+    lastGraf = (t) => {
+      try { return expr.evaluate({t}); } catch(e){ return 0; }
+    };
+    graficar(raw);
+    res.className = 'visible';
+    res.innerHTML = `<span style="font-size:0.75rem;font-family:'DM Sans';color:var(--ink-light);letter-spacing:0.08em;text-transform:uppercase;">Resultado</span><br>Función graficada.<br><span style="font-size:0.85rem;font-family:'DM Sans';">La transformada exacta no está en la tabla — consulta la referencia.</span>`;
+  } catch(e){
+    res.className = 'visible error';
+    res.innerHTML = `⚠ Función no reconocida.<br>Prueba: <code>t^2</code>, <code>sin(t)</code>, <code>exp(2*t)</code>, <code>t*cos(t)</code>`;
+  }
+}
+
+function calcInversa() {
+  const raw = normalizar(document.getElementById('funcion').value);
+  const res = document.getElementById('resultado');
+
+  for(const entry of TABLA_INVERSA){
+    const m = raw.match(entry.pat);
+    if(m){
+      const ft = entry.ftfn ? entry.ftfn(m) : entry.ft;
+      res.className = 'visible';
+      res.innerHTML = `<span style="font-size:0.75rem;font-family:'DM Sans';color:var(--ink-light);letter-spacing:0.08em;text-transform:uppercase;">Resultado</span><br>𝓛⁻¹{ ${raw} } = <b>${ft}</b>`;
+      lastGraf = (t) => {
+        try { return entry.graf(t, m); } catch(e){ return 0; }
+      };
+      graficar(raw);
+      return;
+    }
+  }
+
+  res.className = 'visible error';
+  res.innerHTML = `⚠ F(s) no reconocida.<br>Prueba: <code>1/s</code>, <code>1/s^2</code>, <code>1/(s-2)</code>, <code>1/(s^2+1)</code>`;
+}
+
+function usar(ft, Fs){
+  document.getElementById('funcion').value = ft;
+}
+
+function cambiarRango(dir){
+  tMax = Math.max(2, Math.min(20, tMax + dir*2));
+  document.getElementById('rango-label').textContent = `t ∈ [0, ${tMax}]`;
+  if(lastGraf) graficarFn(lastGraf);
+}
+
+function graficar(label){
+  if(lastGraf) graficarFn(lastGraf, label);
+}
+
+function graficarFn(fn, label){
+  const canvas = document.getElementById('canvas');
+  const msg = document.getElementById('canvas-msg');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const PAD = { top:20, right:20, bottom:40, left:50 };
+  const pw = W - PAD.left - PAD.right;
+  const ph = H - PAD.top - PAD.bottom;
+
+  // Muestrear
+  const N = 400;
+  const pts = [];
+  for(let i=0;i<=N;i++){
+    const t = (i/N)*tMax;
+    let y = fn(t);
+    if(!isFinite(y)) y = NaN;
+    pts.push({t,y});
+  }
+
+  const ys = pts.map(p=>p.y).filter(v=>isFinite(v));
+  if(ys.length===0){ return; }
+  let yMin = Math.min(...ys), yMax = Math.max(...ys);
+  const yRange = yMax - yMin || 1;
+  yMin -= yRange*0.1; yMax += yRange*0.1;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  ctx.fillStyle = '#FFF8FB';
+  ctx.roundRect(0,0,W,H,10);
+  ctx.fill();
+
+  // Grid
+  ctx.strokeStyle = '#F3C6D855';
+  ctx.lineWidth = 1;
+  for(let i=0;i<=5;i++){
+    const y = PAD.top + (i/5)*ph;
+    ctx.beginPath(); ctx.moveTo(PAD.left,y); ctx.lineTo(PAD.left+pw,y); ctx.stroke();
+  }
+  for(let i=0;i<=5;i++){
+    const x = PAD.left + (i/5)*pw;
+    ctx.beginPath(); ctx.moveTo(x,PAD.top); ctx.lineTo(x,PAD.top+ph); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle = '#C2185B55';
+  ctx.lineWidth = 1.5;
+  const y0screen = PAD.top + ph*(1 - (0-yMin)/(yMax-yMin));
+  const y0c = Math.max(PAD.top, Math.min(PAD.top+ph, y0screen));
+  ctx.beginPath(); ctx.moveTo(PAD.left,y0c); ctx.lineTo(PAD.left+pw,y0c); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(PAD.left,PAD.top); ctx.lineTo(PAD.left,PAD.top+ph); ctx.stroke();
+
+  // Curve
+  const grad = ctx.createLinearGradient(PAD.left,0,PAD.left+pw,0);
+  grad.addColorStop(0,'#C2185B');
+  grad.addColorStop(1,'#8B1A4A');
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  let started = false;
+  for(const p of pts){
+    if(!isFinite(p.y)){ started=false; continue; }
+    const x = PAD.left + (p.t/tMax)*pw;
+    const y = PAD.top + ph*(1-(p.y-yMin)/(yMax-yMin));
+    if(!started){ ctx.moveTo(x,y); started=true; } else { ctx.lineTo(x,y); }
+  }
+  ctx.stroke();
+
+  // Fill under curve
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  ctx.fillStyle = '#C2185B';
+  ctx.beginPath();
+  started=false;
+  for(const p of pts){
+    if(!isFinite(p.y)){ started=false; continue; }
+    const x=PAD.left+(p.t/tMax)*pw;
+    const y=PAD.top+ph*(1-(p.y-yMin)/(yMax-yMin));
+    if(!started){ctx.moveTo(x,y0c);ctx.lineTo(x,y);started=true;}else{ctx.lineTo(x,y);}
+  }
+  ctx.lineTo(PAD.left+pw,y0c); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // Labels eje t
+  ctx.fillStyle = '#6D3050';
+  ctx.font = '11px DM Sans, sans-serif';
+  ctx.textAlign = 'center';
+  for(let i=0;i<=5;i++){
+    const t = (i/5)*tMax;
+    const x = PAD.left+(i/5)*pw;
+    ctx.fillText(t.toFixed(1), x, PAD.top+ph+16);
+  }
+  // Labels eje y
+  ctx.textAlign = 'right';
+  for(let i=0;i<=4;i++){
+    const v = yMin + (i/4)*(yMax-yMin);
+    const y = PAD.top+ph - (i/4)*ph;
+    ctx.fillText(v.toFixed(2), PAD.left-6, y+4);
+  }
+
+  // Axis labels
+  ctx.textAlign='center'; ctx.fillStyle='#8B1A4A';
+  ctx.font='12px DM Sans, sans-serif';
+  ctx.fillText('t', PAD.left+pw+12, y0c);
+  ctx.fillText('f(t)', PAD.left-6, PAD.top-6);
+
+  msg.style.display='none';
+}
+
+function switchTab(id, btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
